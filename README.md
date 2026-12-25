@@ -10,7 +10,7 @@ Driftwatch compares two OpenAPI 3.0 or 3.1 documents and sorts every change into
 
 ## Install
 
-You need Python 3.13 and Node 22 or newer. Node is only used to build the HTML report page. The package is not on PyPI.
+You need Python 3.13 and Node with npm (built with Node 26). Node is only used to build the HTML report page. The package is not on PyPI.
 
 ```sh
 cd ui
