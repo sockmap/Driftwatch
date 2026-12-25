@@ -9,7 +9,7 @@ from driftwatch.rules import Direction
 from driftwatch.schema import Property, SchemaReader
 from driftwatch.schema_diff import SchemaComparer
 
-_USAGE_COST = 20
+_USAGE_COST = 5
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 _IGNORED_HEADERS = frozenset({"accept", "content-type", "authorization"})
 _TEMPLATE = re.compile(r"\{([^{}/]*)\}")

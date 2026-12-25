@@ -10,7 +10,7 @@ from driftwatch.patterns import PatternRunner
 
 type Conjuncts = list[tuple[JsonObject, str]] | None
 
-_CHECK_COST = 40
+_CHECK_COST = 20
 _SIZES = {
     "string": ("minLength", "maxLength", "characters"),
     "array": ("minItems", "maxItems", "items"),

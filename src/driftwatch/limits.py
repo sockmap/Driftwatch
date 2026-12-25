@@ -8,9 +8,9 @@ class Limits:
     max_bytes: int = 64 * 1024 * 1024
     max_depth: int = 128
     max_nodes: int = 4_000_000
-    max_work: int = 40_000_000
+    max_work: int = 12_000_000
     max_validation_depth: int = 140
-    max_pattern_seconds: float = 5.0
+    max_pattern_seconds: float = 3.0
 
 
 DEFAULT_LIMITS = Limits()
