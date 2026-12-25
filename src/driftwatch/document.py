@@ -9,6 +9,8 @@ from driftwatch.limits import DEFAULT_LIMITS, Limits
 from driftwatch.tree import ParsedTree
 from driftwatch.yamlparse import parse_yaml
 
+_LONGEST_REFERENCE_CHAIN = 100
+
 
 def escape_token(token: str) -> str:
     return token.replace("~", "~0").replace("/", "~1")
@@ -95,6 +97,8 @@ class Document:
     def follow(self, value: Json, pointer: str) -> tuple[JsonObject, str]:
         seen: set[int] = set()
         while isinstance(value, dict) and "$ref" in value:
+            if len(seen) > _LONGEST_REFERENCE_CHAIN:
+                raise LimitError(f"{self.name}: #{pointer}: $ref chain is too long")
             if id(value) in seen:
                 raise self.error(pointer, "$ref chain never reaches a definition")
             seen.add(id(value))
