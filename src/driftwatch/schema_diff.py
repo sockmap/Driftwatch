@@ -25,6 +25,7 @@ type Identify = Callable[[Branch], str | None]
 _WIDER_FORMAT = {"int32": "int64", "float": "double"}
 _TYPE_OF_SIZE = {"Length": "string", "Items": "array", "Properties": "object"}
 _MOST_ENUM_FINDINGS = 20
+_UNION_NESTING = 3
 _ANYTHING = Property((True,), "")
 
 
@@ -88,6 +89,7 @@ class SchemaComparer:
         self._pairs: dict[PairKey, _Pair] = {}
         self._pending: deque[tuple[PairKey, View, View]] = deque()
         self._productive: set[PairKey] | None = None
+        self._reached: dict[PairKey, list[Reached]] = {}
 
     def register(self, direction: Direction, old: Property, new: Property) -> PairKey:
         key = self.link(direction, old, new)
@@ -97,7 +99,12 @@ class SchemaComparer:
             self._productive = None
         return key
 
-    def reached_from(self, start: PairKey) -> Iterator[Reached]:
+    def reached_from(self, start: PairKey) -> list[Reached]:
+        if start not in self._reached:
+            self._reached[start] = list(self._walk(start))
+        return self._reached[start]
+
+    def _walk(self, start: PairKey) -> Iterator[Reached]:
         productive = self._productive_pairs()
         if start not in productive:
             return
@@ -421,10 +428,15 @@ class _NodeComparison:
                 self._link(path_name(name), prop, new_visible[name])
                 self._compare_required(name)
             else:
-                self._report_removed(name, prop, hidden=name in new.properties)
+                hidden = name in new.properties
+                self._report_removed(name, prop, hidden=hidden)
+                if new.extra and not hidden:
+                    self._link(path_name(name), prop, new.extra)
         for name, prop in new_visible.items():
             if name not in old_visible:
                 self._report_added(name, prop)
+                if old.extra and name not in old.properties:
+                    self._link(path_name(name), old.extra, prop)
         for name in sorted(old.required.keys() | new.required.keys()):
             if name not in old.properties and name not in new.properties:
                 self._compare_required(name)
@@ -507,6 +519,7 @@ class _NodeComparison:
 
     def _compare_unions(self) -> None:
         old, new = self._old.unions, self._new.unions
+        self._report_overlaps()
         if len(old) == 1 and len(new) == 1:
             self._compare_union(old[0], new[0])
         elif not old and len(new) == 1 and self._moves_into_union(self._old, self._new):
@@ -520,6 +533,22 @@ class _NodeComparison:
             keyword = (new or old)[0].keyword
             message = f"groups of alternatives changed from {len(old)} to {len(new)}"
             self._report_keyword("variants-restructured", message, keyword, len(old), len(new))
+
+    def _report_overlaps(self) -> None:
+        is_request = self._direction is Direction.REQUEST
+        strict = self._new if is_request else self._old
+        reader = self._new_reader if is_request else self._old_reader
+        known = _union_texts(self._old if is_request else self._new, self._other(reader))
+        for union in strict.unions:
+            if union.keyword != "oneOf" or _union_text(union, reader) in known:
+                continue
+            shared = _shared_types(union, reader)
+            if shared:
+                message = f"alternatives of oneOf overlap for {' and '.join(sorted(shared))} values"
+                self._report_keyword("variants-overlap", message, "oneOf", None, None)
+
+    def _other(self, reader: SchemaReader) -> SchemaReader:
+        return self._old_reader if reader is self._new_reader else self._new_reader
 
     def _compare_union(self, old: Union, new: Union) -> None:
         self._compare_discriminator(old, new)
@@ -543,7 +572,10 @@ class _NodeComparison:
             self._report("variant-added", message, old.pointer, branch.pointer)
 
     def _compare_discriminator(self, old: Union, new: Union) -> None:
+        change = "discriminator-changed"
         if old.discriminator != new.discriminator:
+            if old.discriminator is None or new.discriminator is None:
+                change = "variants-restructured"
             message = (
                 f"discriminator changed from {_show(old.discriminator)}"
                 f" to {_show(new.discriminator)}"
@@ -552,9 +584,7 @@ class _NodeComparison:
             message = "discriminator values now select other alternatives"
         else:
             return
-        self._report_keyword(
-            "discriminator-changed", message, "discriminator", old.discriminator, new.discriminator
-        )
+        self._report_keyword(change, message, "discriminator", old.discriminator, new.discriminator)
 
     def _match_branches(
         self, old: Union, new: Union
@@ -695,6 +725,50 @@ def _describe_branch(branch: Branch) -> str:
         return preview(name, 60)
     declared = branch.raw.get("type") if isinstance(branch.raw, dict) else None
     return preview(declared, 60) if declared is not None else f"at #{branch.pointer}"
+
+
+def _union_text(union: Union, reader: SchemaReader) -> str:
+    identify = _text_of(reader)
+    return "|".join(sorted(identify(branch) or "" for branch in union.branches))
+
+
+def _union_texts(node: Node, reader: SchemaReader) -> set[str]:
+    return {_union_text(union, reader) for union in node.unions if union.keyword == "oneOf"}
+
+
+def _possible_types(branch: Branch, reader: SchemaReader, nesting: int) -> frozenset[str]:
+    key = (id(branch.raw), nesting)
+    found = reader.possible_types.get(key)
+    if found is None:
+        found = _find_possible_types(branch, reader, nesting)
+        reader.possible_types[key] = found
+    return found
+
+
+def _find_possible_types(branch: Branch, reader: SchemaReader, nesting: int) -> frozenset[str]:
+    node = reader.node(reader.view((branch.raw,), branch.pointer))
+    types = set(effective_types(node) or ())
+    if nesting > 0:
+        for union in node.unions:
+            inner = {
+                name
+                for child in union.branches
+                for name in _possible_types(child, reader, nesting - 1)
+            }
+            types = types & inner if types else inner
+    if node.nullable:
+        types.add("null")
+    return frozenset(types)
+
+
+def _shared_types(union: Union, reader: SchemaReader) -> set[str]:
+    seen: set[str] = set()
+    shared: set[str] = set()
+    for branch in union.branches:
+        types = _possible_types(branch, reader, _UNION_NESTING) - {"object"}
+        shared |= types & seen
+        seen |= types
+    return shared
 
 
 def _text_of(reader: SchemaReader) -> Identify:

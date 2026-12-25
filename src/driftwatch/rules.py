@@ -146,6 +146,13 @@ _SCHEMA_RULES: dict[str, tuple[_Verdict, _Verdict]] = {
         (_RISKY, "The alternatives moved, so equivalence with the old shape cannot be shown."),
         (_RISKY, "The alternatives moved, so equivalence with the old shape cannot be shown."),
     ),
+    "variants-overlap": (
+        (
+            _RISKY,
+            "A value that fits two alternatives of oneOf is rejected, even one that passed.",
+        ),
+        (_RISKY, "Clients that enforce oneOf reject a value that fits two of its alternatives."),
+    ),
     "discriminator-changed": (
         (_BREAKING, "The server picks the variant from a field old clients do not set this way."),
         (_BREAKING, "Clients pick the variant from a field that no longer works this way."),

@@ -92,6 +92,12 @@ CASES: list[tuple[str, Json, Json, list[str]]] = [
         ["type-changed"],
     ),
     (
+        "declared field contradicts the map values",
+        {"type": "object", "additionalProperties": STRING},
+        {"type": "object", "additionalProperties": STRING, "properties": {"a": INTEGER}},
+        ["property-added-optional", "type-changed"],
+    ),
+    (
         "items changed",
         {"type": "array", "items": STRING},
         {"type": "array", "items": INTEGER},
@@ -264,7 +270,7 @@ def test_renamed_variant_with_the_same_shape_is_no_change() -> None:
     assert findings == []
 
 
-def pets(mapping: Json, *names: str) -> Json:
+def pets(mapping: Json, *names: str) -> JsonObject:
     refs: Json = [{"$ref": f"#/components/schemas/{name}"} for name in names]
     return {"oneOf": refs, "discriminator": {"propertyName": "kind", "mapping": mapping}}
 
@@ -285,7 +291,24 @@ def test_discriminator_changes_are_breaking() -> None:
         )
 
     assert run(swapped) == ["response-discriminator-changed"]
+    assert run({**old, "discriminator": {"propertyName": "type"}}) == [
+        "response-discriminator-changed"
+    ]
+    assert run({"oneOf": old["oneOf"]}) == ["response-variants-restructured"]
     assert run(renamed) == ["response-variant-added", "response-variant-removed"]
+
+
+def test_overlapping_alternatives_are_reported_where_they_are_enforced() -> None:
+    plain: Json = {"oneOf": [STRING, INTEGER]}
+    overlapping: Json = {"oneOf": [STRING, INTEGER, NUMBER]}
+    assert rules_of(compare_schemas(plain, overlapping, "request")) == [
+        "request-variant-added",
+        "request-variants-overlap",
+    ]
+    assert rules_of(compare_schemas(overlapping, plain, "response")) == [
+        "response-variant-removed",
+        "response-variants-overlap",
+    ]
 
 
 def test_many_enum_changes_become_one_finding() -> None:

@@ -145,8 +145,10 @@ class SchemaReader:
         self._views: dict[tuple[int, ...], View] = {}
         self._nodes: dict[ViewKey, Node] = {}
         self._texts: dict[int, str] = {}
+        self.possible_types: dict[tuple[int, int], frozenset[str]] = {}
 
     def view(self, raws: Raws, pointer: str) -> View:
+        self._budget.spend()
         key = tuple(id(raw) for raw in raws)
         found = self._views.get(key)
         if found is None:
