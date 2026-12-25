@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "driftwatch"
+version = "0.1.0"
+description = "Catches breaking changes between two OpenAPI documents before your clients do."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = ["PyYAML>=6.0.2", "regex>=2024.11.6"]
+classifiers = ["Private :: Do Not Upload"]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "hypothesis>=6.120",
+  "jsonschema>=4.23",
+  "mypy>=1.14",
+  "pytest>=8.3",
+  "ruff>=0.9",
+  "types-PyYAML>=6.0.12",
+  "types-jsonschema>=4.23",
+  "types-regex>=2024.11.6",
+]
+
+[project.scripts]
+driftwatch = "driftwatch.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/driftwatch"]
+artifacts = ["src/driftwatch/assets/report.html"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "hatch_build.py"
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+packages = ["driftwatch"]
+mypy_path = "src"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RET", "PTH", "S", "T20", "RUF"]
+ignore = ["S101", "S105"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S603", "S607"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
