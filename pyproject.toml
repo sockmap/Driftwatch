@@ -52,8 +52,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RET", "PTH", "S", "T20", 
 ignore = ["S101", "S105"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/test_schema_diff.py" = ["E501"]
-"tests/**" = ["S603", "S607"]
+"tests/test_{schema_diff,compare}.py" = ["E501"]
+"tests/**" = ["S311", "S603", "S607"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
