@@ -9,7 +9,7 @@ class Limits:
     max_depth: int = 128
     max_nodes: int = 4_000_000
     max_work: int = 40_000_000
-    max_validation_depth: int = 180
+    max_validation_depth: int = 140
     max_pattern_seconds: float = 5.0
 
 
