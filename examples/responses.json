@@ -1,0 +1,17 @@
+{
+  "responses": [
+    {
+      "method": "GET",
+      "path": "/v1/berths?page=1",
+      "status": 200,
+      "body": [{ "id": "A1", "length": 12.5, "neighbours": [{ "id": "A2", "length": 9 }] }]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/bookings/77",
+      "status": 200,
+      "body": { "id": 77, "berth": { "id": "A1", "length": "12.5" }, "status": "cancelled" }
+    },
+    { "method": "DELETE", "path": "/v1/bookings/77", "status": 204 }
+  ]
+}

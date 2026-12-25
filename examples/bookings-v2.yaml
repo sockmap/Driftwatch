@@ -1,0 +1,86 @@
+openapi: 3.0.3
+info:
+  title: Harbour Bookings
+  version: 2.0.0
+servers:
+  - url: https://api.example.com/v1
+security:
+  - apiKey: []
+paths:
+  /berths:
+    get:
+      operationId: listBerths
+      parameters:
+        - {name: minLength, in: query, schema: {type: number}}
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+        - {name: harbour, in: query, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Free berths
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Berth"}
+  /bookings:
+    post:
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/NewBooking"}
+      responses:
+        "201":
+          description: Booked
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Booking"}
+        "409":
+          description: The berth is taken
+  /bookings/{bookingId}:
+    parameters:
+      - {name: bookingId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getBooking
+      responses:
+        "200":
+          description: One booking
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Booking"}
+  /harbours:
+    get:
+      operationId: listHarbours
+      responses:
+        "200": {description: Every harbour}
+components:
+  securitySchemes:
+    apiKey: {type: apiKey, in: header, name: X-Api-Key}
+  schemas:
+    Berth:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+        length: {type: number, minimum: 0}
+        neighbours:
+          type: array
+          items: {$ref: "#/components/schemas/Berth"}
+    NewBooking:
+      type: object
+      required: [berthId, from, boatName]
+      properties:
+        berthId: {type: string}
+        from: {type: string, format: date}
+        boatName: {type: string}
+        note: {type: string, maxLength: 280}
+    Booking:
+      type: object
+      required: [id, berth, status]
+      properties:
+        id: {type: string, format: uuid}
+        berth: {$ref: "#/components/schemas/Berth"}
+        status: {type: string, enum: [pending, confirmed, waitlisted]}
+        crewSize: {type: integer, nullable: true}
+        createdAt: {type: string, format: date-time}

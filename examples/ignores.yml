@@ -1,0 +1,9 @@
+ignores:
+  - rule: operation-removed
+    operation: DELETE /bookings/*
+    reason: no client has cancelled through the API since March
+    expires: 2027-03-31
+  - rule: response-enum-value-added
+    path: status
+    reason: the mobile app shows unknown states as pending
+    expires: 2026-06-30
