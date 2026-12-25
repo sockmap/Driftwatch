@@ -88,15 +88,20 @@ class SchemaComparer:
         self._budget = budget
         self._pairs: dict[PairKey, _Pair] = {}
         self._pending: deque[tuple[PairKey, View, View]] = deque()
-        self._productive: set[PairKey] | None = None
+        self._productive: set[PairKey] = set()
+        self._parents: dict[PairKey, list[PairKey]] = {}
         self._reached: dict[PairKey, list[Reached]] = {}
 
     def register(self, direction: Direction, old: Property, new: Property) -> PairKey:
         key = self.link(direction, old, new)
         while self._pending:
             pair_key, old_view, new_view = self._pending.popleft()
-            self._pairs[pair_key] = self._compare(pair_key, old_view, new_view)
-            self._productive = None
+            pair = self._compare(pair_key, old_view, new_view)
+            self._pairs[pair_key] = pair
+            for _, child in pair.edges:
+                self._parents.setdefault(child, []).append(pair_key)
+            if pair.changes or any(child in self._productive for _, child in pair.edges):
+                self._mark_productive(pair_key)
         return key
 
     def reached_from(self, start: PairKey) -> list[Reached]:
@@ -105,7 +110,7 @@ class SchemaComparer:
         return self._reached[start]
 
     def _walk(self, start: PairKey) -> Iterator[Reached]:
-        productive = self._productive_pairs()
+        productive = self._productive
         if start not in productive:
             return
         seen = {start}
@@ -121,22 +126,13 @@ class SchemaComparer:
                     seen.add(child)
                     queue.append((child, path + label))
 
-    def _productive_pairs(self) -> set[PairKey]:
-        if self._productive is not None:
-            return self._productive
-        parents: dict[PairKey, list[PairKey]] = {}
-        for key, pair in self._pairs.items():
-            for _, child in pair.edges:
-                parents.setdefault(child, []).append(key)
-        found = {key for key, pair in self._pairs.items() if pair.changes}
-        pending = list(found)
+    def _mark_productive(self, start: PairKey) -> None:
+        pending = [start]
         while pending:
-            for parent in parents.get(pending.pop(), ()):
-                if parent not in found:
-                    found.add(parent)
-                    pending.append(parent)
-        self._productive = found
-        return found
+            key = pending.pop()
+            if key not in self._productive:
+                self._productive.add(key)
+                pending.extend(self._parents.get(key, ()))
 
     def link(
         self, direction: Direction, old: Property, new: Property, *, null_handled: bool = False
