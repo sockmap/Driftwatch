@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("@fontsource/commit-mono/files/commit-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --fog: #eaf0ee;
+  --panel: #fbfdfc;
+  --line: #cbd8d4;
+  --ink: #12302f;
+  --muted: #4d6664;
+  --teal: #0c6666;
+  --breaking: #b3321d;
+  --breaking-wash: #f9e4de;
+  --risky: #8a5a00;
+  --risky-wash: #f7ebcd;
+  --safe: #1f6b4a;
+  --safe-wash: #dcefe4;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fog: #0b1a1c;
+  --panel: #12272a;
+  --line: #27444a;
+  --ink: #e2eeeb;
+  --muted: #9cb6b3;
+  --teal: #6cc9c2;
+  --breaking: #ff9178;
+  --breaking-wash: #43201a;
+  --risky: #f0c25b;
+  --risky-wash: #3d2f10;
+  --safe: #7fd3a8;
+  --safe-wash: #15382a;
+}
+
+@theme inline {
+  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: "Commit Mono", ui-monospace, Consolas, monospace;
+  --color-fog: var(--fog);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-teal: var(--teal);
+  --color-breaking: var(--breaking);
+  --color-breaking-wash: var(--breaking-wash);
+  --color-risky: var(--risky);
+  --color-risky-wash: var(--risky-wash);
+  --color-safe: var(--safe);
+  --color-safe-wash: var(--safe-wash);
+  --animate-surface: surface 240ms ease-out both;
+
+  @keyframes surface {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-fog font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
